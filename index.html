@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Surpresa</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    /* Tela de entrada */
+    #tela-inicial {
+      position: relative; /* necessário para a borda ficar no canto */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #111;
+      color: white;
+      flex-direction: column;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #livro { display: none; }
+
+    #tela-inicial h1 {
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      z-index: 2;
+      position: relative;
+    }
+
+    #tela-inicial button {
+      margin-top: 20px;
+      padding: 12px 24px;
+      font-size: clamp(1rem, 3vw, 1.2rem);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #fcf9f9;
+      color: rgb(12, 0, 0);
+      z-index: 2;
+      position: relative;
+    }
+
+    #tela-principal {
+      position: relative; /* necessário para os confetes caírem */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      text-align: center;
+      padding: 20px;
+      background-color: white;
+    }
+
+    #imagem-musica {
+      max-width: 200px;
+      width: 90%;
+      height: auto;
+      margin-bottom: 20px;
+    }
+
+    #confetes {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .opcao { width: 120px; margin: 10px; cursor: pointer; }
+
+    .confete {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      opacity: 0.9;
+      animation-name: cair;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+    }
+
+    .carta {
+      width: 50px;
+      height: 50px;
+      font-size: 30px;
+      background: #eee;
+      margin: 5px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      cursor:pointer;
+      border-radius:6px;
+    }
+
+    @keyframes cair {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+    }
+
+    .borda-canto {
+      position: absolute;
+      width: 50%;
+      max-width: 250px;
+      height: auto;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .imagem-inicial {
+      width: 250px;
+      max-width: 70%;
+      animation: crescer 2s ease forwards;
+      margin-bottom: 20px;
+      z-index: 1;
+      position: relative;
+    }
+
+    @keyframes crescer {
+      from { transform: scale(0.5); opacity: 0.5; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    /* Tela de dentro */
+    #tela-principal { display: block; height: 100vh; background-color: white; color: rgb(0,0,0); }
+
+    #tela-principal h1 { font-size: clamp(1.8rem, 6vw, 3rem); margin-bottom: 10px; }
+    #tela-principal p { font-size: clamp(1rem, 4vw, 1.5rem); margin-bottom: 20px; color: #555; font-style: italic; }
+    #tela-principal img { max-width: 80%; height: auto; cursor: pointer; transition: transform 0.2s ease; }
+
+    #tabuleiro { width: min(90vw, 400px); height: min(90vw, 400px); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); margin: 20px auto; }
+
+    /* Sudoku - responsivo e mobile friendly */
+    #sudokuTela {
+      display: none;
+      min-height: 100vh;
+      background: #fff;
+      padding: 18px;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .sudoku-container {
+      max-width: 720px;
+      margin: 0 auto;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap: 12px;
+    }
+
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
+      width: min(95vw, 450px);
+    }
+
+    .sudoku-grid input {
+      width: calc((min(95vw, 450px) - 8*4px) / 9);
+      height: calc((min(95vw, 450px) - 8*4px) / 9);
+      font-size: calc(min(4vw, 22px));
+      text-align: center;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      caret-color: transparent;
+
+    }
+
+    /* linhas de 3x3 mais escuras */
+    .sudoku-grid input:nth-child(3n) { border-right: 2px solid #777; }
+     .sudoku-grid input:nth-child(n+19):nth-child(-n+27),
+    .sudoku-grid input:nth-child(n+46):nth-child(-n+54) {
+      border-bottom: 2px solid #777;
+    }
+
+
+    .fixed {
+      background:#eee;
+      font-weight:700;
+    }
+
+    .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+    .controls button { padding:10px 14px; border-radius:8px; border:none; cursor:pointer; background:#f0f0f0; }
+
+    #sudokuMensagem {
+      display:none;
+      margin-top:12px;
+      font-weight:bold;
+      padding:8px 12px;
+      border-radius:8px;
+      background: #f0fff0;
+    }
+
+    /* pequenas telas: aumentar inputs */
+    @media (max-width:420px){
+      .sudoku-grid input { font-size: 20px; }
+    }
+
+  </style>
+</head>
+<body>
+  <!-- Primeira tela -->
+  <div id="tela-inicial">
+    <!-- Bordas nos cantos -->
+    <img src="superioresquerdo.png" class="borda-canto" style="top:0; left:0;">
+    <img src="superiordireito.png" class="borda-canto" style="top:0; right:0;">
+    <img src="esquerda.png" class="borda-canto" style="bottom:0; left:0;">
+    <img src="direita.png" class="borda-canto" style="bottom:0; right:0;">
+
+    <!-- Imagem central que cresce -->
+    <img src="você bg.png" alt="Imagem de boas-vindas" class="imagem-inicial" id="imagem-principal" onclick="trocarImagem()">
+
+    <!-- Texto e botão -->
+    <h1>Bem-vindo</h1>
+    <button onclick="entrar()">Entrar</button>
+  </div>
+
+  <div id="tela-principal">
+    <h1>Feliz aniversário!</h1>
+    <p>Sua música de aniversário</p>
+    <img src="Disco.jpg" alt="Clique para ouvir a música" onclick="tocarMusica()" id="imagem-musica">
+    <audio id="musica" src="Musical JM.mp3" loop></audio>
+    <img src="mapa.png" alt="Mapa" id="mapaImagem" style="max-width:100%; margin-top:20px;">
+
+    <img src="detetive.jpg" id="detetiveImg" style="max-width:80%; margin-top:20px; cursor:pointer;">
+<div id="quizDetetive" style="display:none; text-align:center; margin-top:10px;"></div>
+<div id="mensagemDetetive" style="text-align:center; margin-top:10px;"></div>
+ 
+    <div id="confetes"></div>
+  </div>
+
+  <div id="tela-historia" style="display:block; height:100vh; background:white; text-align:center; padding:20px; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+    <h2>Quer ler uma história?</h2>
+    <div style="margin-top:20px;">
+      <button onclick="abrirLivro()">Sim</button>
+      <button onclick="recusarLivro()">Não</button>
+    </div>
+  </div>
+
+  <div id="livro">
+    <h2>Livro de aniversário</h2>
+    <div id="pagina-container" style="text-align: center; margin: 20px 0;">
+      <img id="imagem-pagina" src="" alt="Sua imagem aqui" style="max-width: 80%; height: auto; border: 2px solid #ccc; border-radius: 10px;">
+    </div>
+    <button onclick="paginaAnterior()">◀ Página anterior</button>
+    <button onclick="proximaPagina()">Próxima página ▶</button>
+  </div>
+
+  <div id="opcoes-finais" style="margin-top:40px; text-align:center;">
+  <img src="cabana.jpg" onclick="abrirTela(1)" style="width:150px; cursor:pointer; margin:10px;">
+  <img src="van.jpg" onclick="abrirTela(2)" style="width:150px; cursor:pointer; margin:10px;">
+
+ <!-- Botões lado a lado -->
+<div style="text-align:center; margin-top:20px;">
+  <!-- Biblioteca original -->
+  <img src="biblioteca.jpg" style="width:150px; cursor:pointer; margin:10px;" onclick="abrirBibliotecaOriginal()">
+
+  <!-- Novo botão Biblioteca (abre Pinapolho) -->
+  <button id="btnBibliotecaPinapolho" style="padding:10px 20px; margin:10px; cursor:pointer;">Biblioteca Pinapolho</button>
+</div>
+
+<!-- Aqui vai aparecer a imagem do Pinapolho -->
+<div id="pinapolhoContainer" style="text-align:center; margin-top:20px;"></div>
+
+<!-- Aqui vai aparecer a mensagem quando clicar na imagem -->
+<div id="mensagemPinapolho" style="text-align:center; margin-top:10px; font-weight:bold;"></div>
+
+
+
+  <script>
+    const imagens = [
+  "capa.png","sumario.png","1.png","2.png","3.png","4.png","5.png","6.png","7.png","9.png","10.png"
+];
+let paginaAtual = 0;
+
+// Senhas para páginas específicas
+const senhas = {
+  "2.png": "Aveia Macarrão e Amôndegas",
+  "3.png": "232323",
+  "5.png": "ableblebobo bobou blablau!",
+  "6.png": "Bicicleta",
+  "8.png": "567",
+  "9.png": "H71 ^4 D2"
+}; 
+
+    function mostrarPagina(index) {
+  paginaAtual = index;
+  document.getElementById("imagem-pagina").src = imagens[index];
+}
+    function proximaPagina() {
+  if (paginaAtual >= imagens.length - 1) return;
+
+  const proxima = paginaAtual + 1;
+  const imgNome = imagens[proxima];
+
+  if (senhas[imgNome]) {
+    const tentativa = prompt("Digite a senha para esta página:");
+    if (tentativa !== senhas[imgNome]) {
+      alert("Senha incorreta!");
+      return; // não avança
+    }
+  }
+
+  mostrarPagina(proxima);
+}
+    function paginaAnterior() {
+  if (paginaAtual <= 0) return;
+
+  const anterior = paginaAtual - 1;
+  const imgNome = imagens[anterior];
+
+  if (senhas[imgNome]) {
+    const tentativa = prompt("Digite a senha para esta página:");
+    if (tentativa !== senhas[imgNome]) {
+      alert("Senha incorreta!");
+      return; // não volta
+    }
+  }
+
+  mostrarPagina(anterior);
+}
+    mostrarPagina(0);
+
+    let cliques = 0;
+    function trocarImagem() {
+      cliques++;
+      if (cliques === 4) {
+        const img = document.getElementById("imagem-principal");
+        img.src = "você bg2.png";
+      }
+    }
+
+    function entrar() {
+      document.getElementById("tela-inicial").style.display = "none";
+      document.getElementById("tela-principal").style.display = "flex";
+    }
+
+    function tocarMusica() {
+      const musica = document.getElementById("musica");
+      musica.currentTime = 0;
+      musica.play();
+      for (let i = 0; i < 50; i++) criarConfete();
+    }
+
+    function criarConfete() {
+      const confetesContainer = document.getElementById("confetes");
+      const confete = document.createElement("div");
+      confete.classList.add("confete");
+      confete.style.left = Math.random() * 100 + "%";
+      const cores = ["#FF4B4B", "#FFDA4B", "#4BFF6B", "#4BD6FF", "#B54BFF"];
+      confete.style.backgroundColor = cores[Math.floor(Math.random() * cores.length)];
+      confete.style.animationDuration = 2 + Math.random() * 3 + "s";
+      confetesContainer.appendChild(confete);
+      setTimeout(() => confete.remove(), 5000);
+    }
+
+    function abrirLivro() {
+      document.getElementById("tela-historia").style.display = "block";
+      document.getElementById("livro").style.display = "block";
+    }
+    function recusarLivro() { alert("Da meia volta e clica no sim, acha que tem querer?"); }
+
+    function abrirTela(num) {
+
+  // esconder SOMENTE o que deve sumir
+  const telas = ["tela1","tela2","tela3","sudokuTela"];
+  telas.forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.style.display = "none";
+  });
+
+  // esconder extras, MAS NÃO o livro
+  ["memoria","fotoMemoria","mensagemRecompensa","jogoDicionario","resultadoDic","botaoProxima"]
+    .forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+
+  // tirar a tela principal se quiser
+  const principal = document.getElementById("tela-principal");
+  if (principal) principal.style.display = "none";
+
+  // *** AQUI ESTÁ O PULO DO GATO ***
+  // sudoku NÃO esconde o livro
+  if (num === 3) {
+    document.getElementById("sudokuTela").style.display = "block";
+    iniciarSudoku();
+    return;
+  }
+
+  // telas normais
+  const el = document.getElementById("tela" + num);
+  if (el) el.style.display = "block";
+}
+
+
+    function abrirOpcaoTela1(num) {
+      if (num === 1) iniciarJogoMemoria();
+      if (num === 2) iniciarJogoDicionario();
+      if (num === 3) iniciarSudoku(); // <-- aqui abrimos o Sudoku quando clicar no ok3
+    }
+
+    // ---------- Jogo da Memória (mantido como está) ----------
+    function iniciarJogoMemoria() {
+      document.getElementById("tela1").style.display = "none";
+      document.getElementById("tela2").style.display = "none";
+      document.getElementById("tela3").style.display = "none";
+      const cards = ["emojis1.jpg","emojis2.jpg","emojis3.jpg","emojis4.jpg","emojis5.jpg","emojis6.jpg"];
+      const imagens = [...cards, ...cards];
+      document.getElementById("fotoMemoria").style.display = "block";
+      document.getElementById("memoria").style.display = "block";
+      document.getElementById("mensagemRecompensa").style.display = "none";
+      imagens.sort(() => Math.random() - 0.5);
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+      let primeira = null;
+      let travar = false;
+      let paresEncontrados = 0;
+      const totalPares = cards.length;
+      imagens.forEach((imgSrc) => {
+        const card = document.createElement("div");
+        card.className = "carta";
+        card.dataset.img = imgSrc;
+        card.innerHTML = "✳︎";
+        card.onclick = () => {
+          if (travar || card.innerHTML !== "✳︎") return;
+          const img = document.createElement("img");
+          img.src = imgSrc;
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = "cover";
+          card.innerHTML = "";
+          card.appendChild(img);
+          if (!primeira) {
+            primeira = card;
+          } else {
+            if (primeira.dataset.img === imgSrc && primeira !== card) {
+              paresEncontrados++;
+              primeira = null;
+              if (paresEncontrados === totalPares) {
+                document.getElementById("mensagemRecompensa").style.display = "block";
+              }
+            } else {
+              travar = true;
+              setTimeout(() => {
+                primeira.innerHTML = "✳︎";
+                card.innerHTML = "✳︎";
+                primeira = null;
+                travar = false;
+              }, 700);
+            }
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    // ---------- Jogo do Dicionário (mantido) ----------
+    const palavrasDic = [
+      { palavra: "Abissal", opcoes: ["Muito profundo", "Médio", "Raso"], correta: 0 },
+      { palavra: "Pueril", opcoes: ["Infantil", "Antigo", "Elegante"], correta: 0 },
+      { palavra: "Ímpeto", opcoes: ["Força / impulso", "Medo intenso", "Preguiça"], correta: 0 }
+    ];
+    let indiceAtual = 0;
+    function iniciarJogoDicionario() {
+      document.getElementById("tela1").style.display = "none";
+      document.getElementById("tela2").style.display = "none";
+      document.getElementById("tela3").style.display = "none";
+      document.getElementById("memoria").style.display = "none";
+      document.getElementById("fotoMemoria").style.display = "none";
+      document.getElementById("jogoDicionario").style.display = "block";
+      indiceAtual = 0; mostrarPalavra();
+    }
+    function mostrarPalavra() {
+      const objeto = palavrasDic[indiceAtual];
+      document.getElementById("palavraAtual").textContent = objeto.palavra;
+      document.getElementById("resultadoDic").style.display = "none";
+      const opcoesDiv = document.getElementById("opcoesDic"); opcoesDiv.innerHTML = "";
+      objeto.opcoes.forEach((opcao, index) => {
+        const btn = document.createElement("button");
+        btn.textContent = opcao;
+        btn.style.padding = "10px";
+        btn.style.fontSize = "1rem";
+        btn.onclick = () => verificarResposta(index);
+        opcoesDiv.appendChild(btn);
+      });
+    }
+    function verificarResposta(index) {
+      const objeto = palavrasDic[indiceAtual];
+      const resultado = document.getElementById("resultadoDic");
+      if (index === objeto.correta) resultado.textContent = "✔ Acertou!";
+      else resultado.textContent = "❌ Errou!";
+      resultado.style.display = "block";
+      document.getElementById("botaoProxima").style.display = "block";
+    }
+    function proximaPalavra() {
+      indiceAtual++;
+      if (indiceAtual >= palavrasDic.length) {
+        document.getElementById("palavraAtual").textContent = "Fim!";
+        document.getElementById("opcoesDic").innerHTML = "";
+        document.getElementById("resultadoDic").textContent = "Sua recompensa é: macarrão";
+        document.getElementById("resultadoDic").style.display = "block";
+        document.getElementById("botaoProxima").style.display = "none";
+        return;
+      }
+      document.getElementById("botaoProxima").style.display = "none";
+      mostrarPalavra();
+    }
+
+    // ----------------- Sudoku -----------------
+    // Ao chamar iniciarSudoku() a tela do sudoku é mostrada e o jogo é inicializado.
+    function 
+    
+    iniciarSudoku() {
+      // esconder telas anteriores
+      ["tela1","tela2","tela3","tela-principal","memoria","tela-historia"].forEach(id => {
+        const e = document.getElementById(id); if (e) e.style.display = "none";
+      });
+
+      // mostrar tela do sudoku
+      let sTela = document.getElementById("sudokuTela");
+      if (!sTela) {
+        // cria dinamicamente a estrutura do sudoku (se ainda não existia)
+        const div = document.createElement("div");
+        div.id = "sudokuTela";
+        div.innerHTML = `
+          <div class="sudoku-container">
+            <h2>Sudoku</h2>
+            <div class="sudoku-grid" id="sudokuGrid" aria-label="Tabuleiro de Sudoku"></div>
+            <div class="controls">
+              <button id="btnVerificar">Verificar</button>
+              <button id="btnLimpar">Limpar</button>
+              <button id="btnVoltar">Voltar</button>
+            </div>
+            <div id="sudokuMensagem"></div>
+          </div>
+        `;
+        document.body.appendChild(div);
+
+        // criar 9x9 inputs
+        const grid = document.getElementById("sudokuGrid");
+        for (let i = 0; i < 81; i++) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.inputMode = "numeric";
+          inp.pattern = "[1-9]*";
+          inp.maxLength = 1;
+          inp.dataset.index = i;
+          // restringe entrada a 1-9
+          inp.addEventListener('input', (e) => {
+            const v = e.target.value.replace(/[^1-9]/g, '');
+            e.target.value = v;
+          });
+          grid.appendChild(inp);
+        }
+
+        document.getElementById("btnVerificar").onclick = verificarSudoku;
+        document.getElementById("btnLimpar").onclick = limparSudoku;
+        document.getElementById("btnVoltar").onclick = () => {
+          document.getElementById("sudokuTela").style.display = "none";
+          document.getElementById("tela-principal").style.display = "flex";
+        };
+      }
+
+      document.getElementById("sudokuTela").style.display = "block";
+      gerarPuzzle(); // preenche com um puzzle inicial
+    }
+
+    // Puzzle simples (0 = vazio). Você pode trocar por outro puzzle.
+    const puzzleStarter = [
+      [5,3,0, 0,7,0, 0,0,0],
+      [6,0,0, 1,9,5, 0,0,0],
+      [0,9,8, 0,0,0, 0,6,0],
+
+      [8,0,0, 0,6,0, 0,0,3],
+      [4,0,0, 8,0,3, 0,0,1],
+      [7,0,0, 0,2,0, 0,0,6],
+
+      [0,6,0, 0,0,0, 2,8,0],
+      [0,0,0, 4,1,9, 0,0,5],
+      [0,0,0, 0,8,0, 0,7,9]
+    ];
+
+    function gerarPuzzle() {
+      const gridInputs = document.querySelectorAll('#sudokuGrid input');
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const idx = r * 9 + c;
+          const val = puzzleStarter[r][c];
+          const inp = gridInputs[idx];
+          if (val === 0) {
+            inp.value = "";
+            inp.classList.remove('fixed');
+            inp.readOnly = false;
+          } else {
+            inp.value = String(val);
+            inp.classList.add('fixed');
+            inp.readOnly = true;
+          }
+        }
+      }
+      document.getElementById("sudokuMensagem").style.display = "none";
+      document.getElementById("sudokuMensagem").textContent = "";
+    }
+
+    function limparSudoku() {
+      // limpa apenas os campos não fixos
+      const gridInputs = document.querySelectorAll('#sudokuGrid input');
+      for (let i = 0; i < gridInputs.length; i++) {
+        if (!gridInputs[i].classList.contains('fixed')) gridInputs[i].value = "";
+      }
+      document.getElementById("sudokuMensagem").style.display = "none";
+      document.getElementById("sudokuMensagem").textContent = "";
+    }
+
+    function verificarSudoku() {
+      const gridInputs = document.querySelectorAll('#sudokuGrid input');
+      const board = [];
+      for (let r = 0; r < 9; r++) {
+        board[r] = [];
+        for (let c = 0; c < 9; c++) {
+          const val = gridInputs[r * 9 + c].value;
+          const num = val === "" ? 0 : parseInt(val, 10);
+          board[r][c] = num;
+        }
+      }
+
+      // Se existe ao menos um zero, não está completo
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (board[r][c] === 0) {
+            mostrarMensagem("Tabuleiro incompleto. Preencha todos os números, idiota");
+            return;
+          }
+        }
+      }
+
+      // verifica se sudoku válido
+      if (isValidSudoku(board)) {
+        mostrarMensagem("Parabéns! Sua recompensa é: almôndegas");
+      } else {
+        mostrarMensagem("Errouuuu: solução inválida, hahah. Verifique linhas, colunas e quadrantes.");
+      }
+    }
+
+    function mostrarMensagem(texto, cor, sucesso = false) {
+      const msg = document.getElementById("sudokuMensagem");
+      msg.style.display = "block";
+      msg.style.color = cor;
+      msg.textContent = texto;
+      if (sucesso) {
+        // opcional: destacar visualmente
+        msg.style.background = "#f0fff0";
+        // aqui pode tocar som, acionar confetes, etc.
+      }
+    }
+
+    function isValidSudoku(board) {
+      // checa linhas
+      for (let r = 0; r < 9; r++) {
+        const seen = new Set();
+        for (let c = 0; c < 9; c++) {
+          const v = board[r][c];
+          if (v < 1 || v > 9 || seen.has(v)) return false;
+          seen.add(v);
+        }
+      }
+      // checa colunas
+      for (let c = 0; c < 9; c++) {
+        const seen = new Set();
+        for (let r = 0; r < 9; r++) {
+          const v = board[r][c];
+          if (v < 1 || v > 9 || seen.has(v)) return false;
+          seen.add(v);
+        }
+      }
+      // checa 3x3
+      for (let br = 0; br < 3; br++) {
+        for (let bc = 0; bc < 3; bc++) {
+          const seen = new Set();
+          for (let r = br*3; r < br*3+3; r++) {
+            for (let c = bc*3; c < bc*3+3; c++) {
+              const v = board[r][c];
+              if (v < 1 || v > 9 || seen.has(v)) return false;
+              seen.add(v);
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+
+
+// ----------------- Jogo do Guacha -----------------
+const enigmasGuacha = [
+  { pergunta: "Sou verde, odiado por uns e amado por outros, lembrado pela minha aparencia e muito carismatico. Quem sou?", opcoes: ["Frankestein junior", "Grinch", "Giovanni"], correta: 0 },
+  { pergunta: "Tenho jogos famosos, ahamm, e eu tenho 60 vermelho. Quem sou?", opcoes: ["Mário", "E eu?", "Galinha"], correta: 1 },
+  { pergunta: "1, 2, 3, 4, 5, 6... Quem sou?", opcoes: ["Não.", "7, 8, 9", "Manga e mamão papaia"], correta: 0 }
+  
+];
+
+let indiceGuacha = 0;
+let errosGuacha = 0;
+
+function iniciarGuacha() {
+  indiceGuacha = 0;
+  errosGuacha = 0;
+  document.getElementById("telaGuacha").style.display = "block";
+  mostrarGuachaPergunta();
+}
+
+function mostrarGuachaPergunta() {
+  const enigma = enigmasGuacha[indiceGuacha];
+  document.getElementById("guachaPergunta").textContent = enigma.pergunta;
+  const divOpcoes = document.getElementById("guachaOpcoes");
+  divOpcoes.innerHTML = "";
+  document.getElementById("guachaMensagem").textContent = "";
+
+  enigma.opcoes.forEach((opcao, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = opcao;
+    btn.style.padding = "10px";
+    btn.onclick = () => verificarGuachaResposta(i);
+    divOpcoes.appendChild(btn);
+  });
+}
+
+function verificarGuachaResposta(escolha) {
+  const enigma = enigmasGuacha[indiceGuacha];
+  if (escolha !== enigma.correta) {
+    errosGuacha++;
+    finalizarGuacha(false);
+    return;
+  }
+  indiceGuacha++;
+  if (indiceGuacha >= enigmasGuacha.length) {
+    finalizarGuacha(true);
+  } else {
+    mostrarGuachaPergunta();
+  }
+}
+
+function finalizarGuacha(ganhou) {
+  const msg = document.getElementById("guachaMensagem");
+  if (ganhou) {
+    msg.textContent = "Parabéns! Você acertou todos, agora, recite o ritual : ableblebobo bobou blablau!";
+  } else {
+    msg.textContent = "Você errou, d e c e p c i o n a n t e , Tente de novo, ou desista tbm";
+  }
+  // desativa os botões para não clicar mais
+  const btns = document.querySelectorAll("#guachaOpcoes button");
+  btns.forEach(b => b.disabled = true);
+}
+
+// ----------------- Abrir Guacha -----------------
+function abrirOpcaoTela2(num) {
+  if (num === 1) iniciarGuacha();
+}
+
+// ----------------- Fechar Guacha se clicar em qualquer outra imagem -----------------
+document.querySelectorAll("img").forEach(img => {
+  img.addEventListener("click", (e) => {
+    const guacha = document.getElementById("telaGuacha");
+    if (guacha.style.display === "block" && !guacha.contains(e.target)) {
+      guacha.style.display = "none";
+    }
+  });
+});
+
+//--------------------------------- pinapoblo ----------------------------
+
+function abrirBibliotecaOriginal() {
+  alert("Biblioteca original! Aqui você pode abrir outra coisa...");
+}
+
+
+
+// Botão abre a imagem do Pinapolho
+document.getElementById("btnBibliotecaPinapolho").addEventListener("click", () => {
+  const container = document.getElementById("pinapolhoContainer");
+  container.innerHTML = `<img id="imgPinapolho" src="pinapolho.jpg" style="max-width:80%; border:2px solid #ccc; border-radius:10px; cursor:pointer;">`;
+
+  // Mensagem limpa quando a imagem aparece
+  document.getElementById("mensagemPinapolho").textContent = "";
+
+  // Contador de cliques
+  let cliquesPinapolho = 0;
+
+  // Mensagens sequenciais
+  const mensagens = [
+    "Oi, bom dia!",
+    "Bem-vindo à biblioteca, se sinta a vontade para relaxar ou qualquer coisa",
+    "Meu óculos? Você não vai pegar meu óculos , tá doido?",
+    "Desgraçado.(232323)"
+  ];
+
+  // Clique na imagem mostra a mensagem e troca a imagem após 3 cliques
+  const img = document.getElementById("imgPinapolho");
+  img.addEventListener("click", () => {
+    // Mostra a mensagem correspondente
+    document.getElementById("mensagemPinapolho").textContent = mensagens[cliquesPinapolho];
+
+    cliquesPinapolho++;
+
+    // Trocar imagem após 3 cliques (mantendo seu comportamento)
+    if (cliquesPinapolho === 4) {
+      img.src = "pinapolho1.jpg";
+    }
+
+    // Volta para 0 depois da última mensagem
+    if (cliquesPinapolho >= mensagens.length) {
+      cliquesPinapolho = mensagens.length - 1; // mantém na última mensagem
+    }
+  });
+});
+
+// Faz o Pinapolho sumir ao clicar em qualquer outra imagem
+document.querySelectorAll("img").forEach(img => {
+  img.addEventListener("click", (e) => {
+    const pinapolho = document.getElementById("imgPinapolho");
+    const container = document.getElementById("pinapolhoContainer");
+    const mensagem = document.getElementById("mensagemPinapolho");
+    
+    // se existir o Pinapolho e o clique não for nele
+    if (pinapolho && e.target !== pinapolho) {
+      container.innerHTML = "";      // remove a imagem
+      mensagem.textContent = "";     // limpa a mensagem
+    }
+  });
+});
+
+const perguntasDetetive = [
+  { pergunta: "Qual é o nome do lider da Trupe do bosque?", opcoes: ["Veveia","Aveia","Samara do chamado"], correta: 0 },
+  { pergunta: "O que aconteceu com o quarto membro e qual o nome dele?", opcoes: ["Terra - virou apresentador de stand up ","Júpiter - fugiu pra viver um romance","Marte - afogado"], correta: 1 },
+  { pergunta: "Qual o nome de sua amada?", opcoes: ["Charlote Charlote","Charlote","Charlie Charlie vc está ai?"], correta: 0 }
+];
+
+let indiceDetetive = 0;
+let erroDetetive = false;
+
+document.getElementById("detetiveImg").addEventListener("click", () => {
+  document.getElementById("quizDetetive").style.display = "block";
+  indiceDetetive = 0;
+  erroDetetive = false;
+  mostrarPerguntaDetetive();
+});
+
+function mostrarPerguntaDetetive() {
+  const quizDiv = document.getElementById("quizDetetive");
+  quizDiv.innerHTML = "";
+  const p = document.createElement("p");
+  p.textContent = perguntasDetetive[indiceDetetive].pergunta;
+  quizDiv.appendChild(p);
+
+  perguntasDetetive[indiceDetetive].opcoes.forEach((opcao, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = opcao;
+    btn.style.margin = "5px";
+    btn.onclick = () => verificarRespostaDetetive(i);
+    quizDiv.appendChild(btn);
+  });
+
+  document.getElementById("mensagemDetetive").textContent = "";
+}
+
+function verificarRespostaDetetive(escolha) {
+  const correta = perguntasDetetive[indiceDetetive].correta;
+  if (escolha !== correta) {
+    erroDetetive = true;
+    document.getElementById("quizDetetive").style.display = "none";
+    document.getElementById("mensagemDetetive").textContent = "O detetive não pode te revelar o segredo.";
+    return;
+  }
+  indiceDetetive++;
+  if (indiceDetetive >= perguntasDetetive.length) {
+    document.getElementById("quizDetetive").style.display = "none";
+    document.getElementById("mensagemDetetive").textContent = "Você acertou todas! D2";
+  } else {
+    mostrarPerguntaDetetive();
+  }
+}
+
+  </script>
+
+  <!-- telas e elementos complementares originais (tela1, tela2, tela3, memória etc.) -->
+  <div id="tela1" style="display:none; text-align:center; padding:20px;">
+    <img src="ok1.png" class="opcao" onclick="abrirOpcaoTela1(1)">
+    <img src="ok2.png" class="opcao" onclick="abrirOpcaoTela1(2)">
+    <img src="ok3.png" class="opcao" onclick="abrirOpcaoTela1(3)">
+  </div>
+
+  <div id="tela2" style="display:none; text-align:center; padding:20px;">
+    <img src="guacha.jpg" class="opcao" onclick="abrirOpcaoTela2(1)">
+  </div>
+
+  <div id="tela3" style="display:none; text-align:center; padding:20px;">
+    <img src="pinapolho.jpg" class="opcao" onclick="abrirOpcaoTela3(1)">
+  </div>
+
+  <img id="fotoMemoria" src="veveia1.jpg" style="width: 300px; display:none; margin:0 auto;">
+
+  <div id="memoria" style="display:none; text-align:center;">
+    <h2>Jogo da Memória</h2>
+    <div id="grid" style="display:flex; flex-wrap:wrap; width:220px; margin:auto;"></div>
+    <p id="mensagemRecompensa" style="display:none;">Sua recompensa é: Aveia :)</p>
+  </div>
+
+  <div id="jogoDicionario" style="display:none; text-align:center; padding:20px;">
+    <h2>Jogo do Dicionário</h2>
+    <p id="palavraAtual" style="font-size: 1.4rem; font-weight: bold;"></p>
+    <div id="opcoesDic" style="margin-top:20px; display:flex; flex-direction:column; gap:10px;"></div>
+    <p id="resultadoDic" style="margin-top:20px; font-weight:bold; display:none;"></p>
+    <button id="botaoProxima" style="display:none; margin-top:20px;" onclick="proximaPalavra()">Próxima palavra</button>
+  </div>
+
+  <!-- Tela do Guacha / Quem Sou Eu -->
+<div id="telaGuacha" style="display:none; text-align:center; padding:20px;">
+  <h2>Quem Sou Eu?</h2>
+  <p id="guachaPergunta"></p>
+  <div id="guachaOpcoes" style="display:flex; flex-direction:column; gap:10px; margin-top:15px;"></div>
+  <p id="guachaMensagem" style="margin-top:20px; font-weight:bold;"></p>
+</div>
+ 
+</body>
+</html>
